@@ -1,55 +1,35 @@
-# Kärger model with compartmental T2 differences: MATLAB code
+# KargerT2
 
-Code for all numerical results and figures of
+These MATLAB simulations show how compartmental T₂ differences bias water exchange measurements in diffusion MRI and how exchange can mask T₂ differences.
 
-> S. N. Jespersen, *Kärger model with compartmental T2 differences: exact results and effective models* (manuscript in preparation).
+Code accompanying Sune N. Jespersen, *Water exchange and compartmental T₂ in diffusion MRI: exact results and effective parameters of the Kärger model*.
 
-## Run
+## Quick start
+
+In MATLAB R2022a or later, open the folder containing `run_all.m`. Save your workspace first as the scripts call `clear`.
 
 ```matlab
-run_all                 % checks, all experiments and all figures
+exp7_te_coupling
 ```
 
-Each script also runs on its own from this folder. Figures go to `../figs` (PDF), simulation results to `../data`. The noise simulation takes most of the time (about a minute with 10 parallel workers) and is skipped when `../data/cortex_noise.mat` exists; delete that file to repeat it.
+Varying echo time can reverse the kurtosis slope. With a true exchange rate of 4 s⁻¹, the rate inferred from that slope is **4.1 s⁻¹** at a fixed echo time of 100 ms and **−0.9 s⁻¹** when echo time equals diffusion time plus 40 ms.
 
-Requires the Optimization Toolbox (`lsqnonlin`) and MATLAB R2022a or newer. The Parallel Computing Toolbox is optional. Tested in R2026b.
+## Reproduce the paper
 
-## Scripts
+Fitting requires Optimization Toolbox. Parallel Computing Toolbox is optional.
 
-One script per row of the table of numerical experiments in Methods. Each prints the computed values next to those quoted in the paper, marked `ok` or `DIFFERS`.
+```matlab
+run_all              % All checks, experiments and figures
+```
 
-| Script | Content | Output | LaTeX label |
-|---|---|---|---|
-| `verify_model` | every closed form and the simulator against direct evaluation | printed | `sec:tools` |
-| `fig_pulse_sequence` | timing schematic | `Figure-1.pdf` | `fig:pulse` |
-| `exp1_effective_model` | two compartments, nine parameter sets of Jensen (2026) | table, `fig2_accuracy.pdf` | `tab:jensen`, `fig:accuracy` |
-| `exp2_parameter_dependence` | closed forms versus exchange rate, fractions, echo time | `fig1_bias.pdf` | `fig:bias` |
-| `fig_regime_diagram` | where the slow-exchange, fast-exchange and long-echo limits hold, with the cases of experiments 1, 5 and 6 | `fig7_regimes.pdf` | `fig:regimes` |
-| `exp3_three_compartments` | direction dependence | `fig3_three_pool.pdf` | `fig:three` |
-| `exp4_smex_single_te` | relaxation-free SMEX fits, narrow pulses | `smex-diffusion-times.pdf` | `fig:smex` |
-| `exp5a_cortex_noise_simulation` | noise propagation, cortical protocol | `cortex_noise.mat` | |
-| `exp5b_cortex` | noise-free fits, slow-exchange variant, figure | `fig4_tenexi.pdf` | `fig:tenexi` |
-| `exp6_white_matter` | no-exchange multi-echo fits to signals with exchange | `fig5_teddi.pdf` | `fig:teddi` |
-| `exp7_te_coupling` | echo time coupled to diffusion time | `fig6_te_coupling.pdf` | `fig:tecoupling` |
+For individual results, run `verify_model` to check the analytical expressions or `fig_regime_diagram` to plot the exchange and relaxation regimes.
 
-File names match those in `main.tex`, not the order of the figures.
+Figures go to `../figs/` as PDFs. `run_all` reuses `../data/cortex_noise.mat` if present. Run `exp5a_cortex_noise_simulation` to regenerate it.
 
-## Functions
+## Model functions
 
-| Package | Content |
-|---|---|
-| `+km` | the model: exact signals and cumulants, effective parameters, closed forms, SMEX and white-matter signals |
-| `+fitting` | bounded least squares with several starting points, Rician mean, SMEX fit for the cortical protocol |
-| `+protocol` | the two published acquisition protocols |
-| `+plots` | figure formatting (`paperFig`, modelled on `viz.pubFig`), panel titles, colours, box plots, export |
-| `+util` | project folders, comparison with quoted values |
+- `km.signalExact` computes the exact narrow-pulse signal for any number of compartments.
+- `km.effective` gives mid-echo fractions and transition rates.
+- `km.twoComp` evaluates the two-compartment closed forms.
 
-Good places to start reading: `km.signalExact` (the exact signal), `km.effective` (effective fractions and rates for any number of compartments) and `km.twoComp` (closed forms for two).
-
-## Conventions
-
-- Units: ms, um^2/ms, ms/um^2. Rates are in 1/ms in the code and in 1/s when printed or plotted.
-- `R(m,n)` is the rate from compartment `n` to `m`; columns sum to zero.
-- Signals are 1 at `te = 0` and `b = 0`. `km.smex` instead returns the signal divided by the `b = 0` signal at the same echo time.
-- In SMEX, compartment 1 is the neurites; `f_e = 1 - f_n`.
-- Labels such as `eq:Rapp` in the comments are the equation labels in `main.tex`.
+Time is in ms, rates in ms⁻¹, diffusivity in µm²/ms and b-values in ms/µm². Off-diagonal `R(m,n)` gives the rate from `n` to `m`. Columns sum to zero.
